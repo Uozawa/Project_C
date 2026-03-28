@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>40Hz Brain Cleaning - 脳のゴミ除去</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a1a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .flash-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            pointer-events: none;
+            z-index: 0;
+            transition: background 0.005s;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 2rem;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.3rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 2rem;
+        }
+
+        .wave-ring {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: 3px solid #333;
+            margin: 0 auto 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .wave-ring.active {
+            border-color: #667eea;
+            box-shadow: 0 0 40px rgba(102, 126, 234, 0.3), 0 0 80px rgba(102, 126, 234, 0.1);
+        }
+
+        .wave-ring .pulse {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(102, 126, 234, 0.4);
+            animation: none;
+        }
+
+        .wave-ring.active .pulse {
+            animation: pulse-ring 1.5s ease-out infinite;
+        }
+
+        .wave-ring.active .pulse:nth-child(2) {
+            animation-delay: 0.5s;
+        }
+
+        .wave-ring.active .pulse:nth-child(3) {
+            animation-delay: 1s;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .timer-display {
+            font-size: 3rem;
+            font-weight: 300;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        .hz-label {
+            font-size: 0.85rem;
+            color: #667eea;
+            margin-top: 4px;
+        }
+
+        .btn-play {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.8rem;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            transition: transform 0.15s, box-shadow 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-play:hover {
+            transform: scale(1.08);
+            box-shadow: 0 4px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-play:active {
+            transform: scale(0.96);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .control-row label {
+            font-size: 0.85rem;
+            color: #aaa;
+            white-space: nowrap;
+            min-width: 100px;
+            text-align: left;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #2a2a3a;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .control-value {
+            font-size: 0.85rem;
+            color: #667eea;
+            min-width: 48px;
+            text-align: right;
+        }
+
+        .duration-presets {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            border: 1px solid #333;
+            background: transparent;
+            color: #aaa;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover, .preset-btn.active {
+            border-color: #667eea;
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle-label {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: #2a2a3a;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: #e0e0e0;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background: #667eea;
+        }
+
+        .toggle input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+
+        .info {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: rgba(102, 126, 234, 0.08);
+            border-radius: 12px;
+            border: 1px solid rgba(102, 126, 234, 0.15);
+        }
+
+        .info p {
+            font-size: 0.78rem;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .warning {
+            margin-top: 0.8rem;
+            font-size: 0.72rem;
+            color: #e57373;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 1rem; }
+            h1 { font-size: 1.4rem; }
+            .wave-ring { width: 180px; height: 180px; }
+            .timer-display { font-size: 2.4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="flash-overlay" id="flashOverlay"></div>
+
+    <div class="container">
+        <h1>40Hz Brain Cleaning</h1>
+        <p class="subtitle">ガンマ波刺激で脳のクリーニング</p>
+
+        <div class="wave-ring" id="waveRing">
+            <div class="pulse"></div>
+            <div class="pulse"></div>
+            <div class="pulse"></div>
+            <div>
+                <div class="timer-display" id="timerDisplay">00:00</div>
+                <div class="hz-label">40 Hz</div>
+            </div>
+        </div>
+
+        <button class="btn-play" id="btnPlay" aria-label="再生/停止">
+            <svg id="iconPlay" width="28" height="28" viewBox="0 0 24 24" fill="white">
+                <polygon points="6,3 20,12 6,21"/>
+            </svg>
+            <svg id="iconStop" width="28" height="28" viewBox="0 0 24 24" fill="white" style="display:none">
+                <rect x="5" y="4" width="14" height="16" rx="2"/>
+            </svg>
+        </button>
+
+        <div class="controls">
+            <div class="control-row">
+                <label>音量</label>
+                <input type="range" id="volumeSlider" min="0" max="100" value="30">
+                <span class="control-value" id="volumeValue">30%</span>
+            </div>
+
+            <div class="control-row">
+                <label>タイマー</label>
+                <div class="duration-presets">
+                    <button class="preset-btn" data-minutes="5">5分</button>
+                    <button class="preset-btn" data-minutes="10">10分</button>
+                    <button class="preset-btn active" data-minutes="30">30分</button>
+                    <button class="preset-btn" data-minutes="60">60分</button>
+                    <button class="preset-btn" data-minutes="0">無制限</button>
+                </div>
+            </div>
+
+            <div class="toggle-row">
+                <span class="toggle-label">40Hz 光フラッシュ（光感受性注意）</span>
+                <label class="toggle">
+                    <input type="checkbox" id="flashToggle">
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="info">
+            <p>
+                40Hzのガンマ波は、脳内のグリンパティックシステムを活性化し、
+                アミロイドβなどの老廃物の除去を促進する可能性が研究で示されています。
+                毎日30分〜1時間の使用が推奨されています。
+            </p>
+            <p class="warning">
+                ⚠ 光フラッシュ機能は光感受性てんかんの方は使用しないでください。
+                本アプリは医療機器ではありません。
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const btnPlay = document.getElementById('btnPlay');
+        const iconPlay = document.getElementById('iconPlay');
+        const iconStop = document.getElementById('iconStop');
+        const waveRing = document.getElementById('waveRing');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        const flashToggle = document.getElementById('flashToggle');
+        const flashOverlay = document.getElementById('flashOverlay');
+        const presetBtns = document.querySelectorAll('.preset-btn');
+
+        let audioCtx = null;
+        let oscillator = null;
+        let gainNode = null;
+        let isPlaying = false;
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        let durationMinutes = 30;
+        let flashInterval = null;
+
+        // Duration presets
+        presetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                presetBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                durationMinutes = parseInt(btn.dataset.minutes);
+                if (!isPlaying) {
+                    updateTimerDisplay();
+                }
+            });
+        });
+
+        // Volume
+        volumeSlider.addEventListener('input', () => {
+            const vol = volumeSlider.value;
+            volumeValue.textContent = vol + '%';
+            if (gainNode) {
+                gainNode.gain.setValueAtTime(vol / 100 * 0.3, audioCtx.currentTime);
+            }
+        });
+
+        // Flash toggle
+        flashToggle.addEventListener('change', () => {
+            if (isPlaying && flashToggle.checked) {
+                startFlash();
+            } else {
+                stopFlash();
+            }
+        });
+
+        function startFlash() {
+            stopFlash();
+            let on = false;
+            // 40Hz = toggle every 12.5ms (on 12.5ms, off 12.5ms = 25ms period = 40Hz)
+            flashInterval = setInterval(() => {
+                on = !on;
+                flashOverlay.style.background = on
+                    ? 'rgba(102, 126, 234, 0.06)'
+                    : 'transparent';
+            }, 12.5);
+        }
+
+        function stopFlash() {
+            if (flashInterval) {
+                clearInterval(flashInterval);
+                flashInterval = null;
+            }
+            flashOverlay.style.background = 'transparent';
+        }
+
+        function updateTimerDisplay() {
+            if (durationMinutes === 0) {
+                // Count up for unlimited
+                const m = Math.floor(elapsedSeconds / 60);
+                const s = elapsedSeconds % 60;
+                timerDisplay.textContent =
+                    String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            } else {
+                const remaining = durationMinutes * 60 - elapsedSeconds;
+                if (remaining <= 0) {
+                    stop();
+                    timerDisplay.textContent = '00:00';
+                    return;
+                }
+                const m = Math.floor(remaining / 60);
+                const s = remaining % 60;
+                timerDisplay.textContent =
+                    String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            }
+        }
+
+        function start() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+            oscillator = audioCtx.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(40, audioCtx.currentTime);
+
+            gainNode = audioCtx.createGain();
+            const vol = volumeSlider.value / 100 * 0.3;
+            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+
+            isPlaying = true;
+            elapsedSeconds = 0;
+            waveRing.classList.add('active');
+            iconPlay.style.display = 'none';
+            iconStop.style.display = 'block';
+
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                elapsedSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+
+            if (flashToggle.checked) {
+                startFlash();
+            }
+        }
+
+        function stop() {
+            if (oscillator) {
+                oscillator.stop();
+                oscillator.disconnect();
+                oscillator = null;
+            }
+            if (gainNode) {
+                gainNode.disconnect();
+                gainNode = null;
+            }
+            if (audioCtx) {
+                audioCtx.close();
+                audioCtx = null;
+            }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+
+            stopFlash();
+
+            isPlaying = false;
+            waveRing.classList.remove('active');
+            iconPlay.style.display = 'block';
+            iconStop.style.display = 'none';
+            elapsedSeconds = 0;
+            updateTimerDisplay();
+        }
+
+        btnPlay.addEventListener('click', () => {
+            if (isPlaying) {
+                stop();
+            } else {
+                start();
+            }
+        });
+
+        // Initialize display
+        updateTimerDisplay();
+    </script>
+</body>
+</html>
