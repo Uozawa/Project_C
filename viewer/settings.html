@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きづき — 設定</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+  .settings { max-width: 560px; margin: 20px auto; padding: 16px; background: white; border: 1px solid var(--border); }
+  .settings label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 13px; }
+  .settings input { width: 100%; padding: 8px; font-size: 14px; border: 1px solid var(--border); border-radius: 3px; }
+  .settings .row { display: flex; gap: 8px; align-items: center; margin-top: 20px; }
+  .settings button { background: var(--accent); color: var(--accent-fg); border: 0; padding: 8px 16px; cursor: pointer; border-radius: 3px; font-size: 14px; }
+  .settings button.secondary { background: #888; }
+  .settings .hint { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
+  .settings .msg { margin-top: 12px; font-size: 13px; }
+  .settings .msg.ok { color: var(--ok); }
+  .settings .msg.err { color: var(--err); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>きづき — 設定</h1>
+  <div class="status"></div>
+  <a class="settings-link" href="./index.html" title="戻る">← 戻る</a>
+</header>
+
+<main class="settings">
+  <p>GitHub Personal Access Token（fine-grained推奨）を localStorage に保存します。
+  このブラウザ外には送信されません。</p>
+
+  <label>GitHub Owner
+    <input id="owner" placeholder="Uozawa">
+  </label>
+
+  <label>Repository
+    <input id="repo" placeholder="Project_C">
+    <p class="hint">データを格納するリポジトリ（例: Project_C）</p>
+  </label>
+
+  <label>Branch
+    <input id="branch" placeholder="main">
+  </label>
+
+  <label>File path
+    <input id="file" placeholder="records.xlsx">
+  </label>
+
+  <label>Personal Access Token
+    <input id="pat" type="password" placeholder="github_pat_...">
+    <p class="hint">Fine-grained で Contents: Read and write / Metadata: Read</p>
+  </label>
+
+  <div class="row">
+    <button id="save">保存</button>
+    <button id="test" class="secondary" type="button">接続テスト</button>
+    <button id="clear" class="secondary" type="button">クリア</button>
+  </div>
+
+  <div class="msg" id="msg"></div>
+</main>
+
+<script>
+const CFG_KEY = "project-c-config";
+const DEFAULTS = { owner: "Uozawa", repo: "Project_C", branch: "main", file: "records.xlsx", pat: "" };
+
+function load() {
+  try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(CFG_KEY) || "{}")) }; }
+  catch { return { ...DEFAULTS }; }
+}
+function save(cfg) { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+
+const cfg = load();
+for (const k of ["owner", "repo", "branch", "file", "pat"]) {
+  document.getElementById(k).value = cfg[k] || "";
+}
+
+const msg = document.getElementById("msg");
+function setMsg(text, cls) { msg.textContent = text; msg.className = "msg " + (cls || ""); }
+
+document.getElementById("save").onclick = () => {
+  const next = {};
+  for (const k of ["owner", "repo", "branch", "file", "pat"]) next[k] = document.getElementById(k).value.trim();
+  save(next);
+  setMsg("保存しました", "ok");
+};
+
+document.getElementById("clear").onclick = () => {
+  if (!confirm("設定（PATを含む）をこのブラウザから削除します。よろしいですか？")) return;
+  localStorage.removeItem(CFG_KEY);
+  for (const k of ["owner", "repo", "branch", "file", "pat"]) document.getElementById(k).value = DEFAULTS[k] || "";
+  setMsg("クリアしました", "ok");
+};
+
+document.getElementById("test").onclick = async () => {
+  const owner = document.getElementById("owner").value.trim();
+  const repo = document.getElementById("repo").value.trim();
+  const branch = document.getElementById("branch").value.trim() || "main";
+  const file = document.getElementById("file").value.trim() || "records.xlsx";
+  const pat = document.getElementById("pat").value.trim();
+  if (!owner || !repo || !pat) { setMsg("owner / repo / PAT を入れてください", "err"); return; }
+  setMsg("テスト中…");
+  try {
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(file)}?ref=${branch}`;
+    const res = await fetch(url, { headers: {
+      "Authorization": `Bearer ${pat}`,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    } });
+    if (res.ok) {
+      const j = await res.json();
+      setMsg(`OK: ${file} を取得できました (${j.size} bytes)`, "ok");
+    } else if (res.status === 404) {
+      setMsg("404: ファイルが見つかりません。scripts/init_xlsx.py を実行してください", "err");
+    } else {
+      setMsg(`失敗 ${res.status}: ${await res.text()}`, "err");
+    }
+  } catch (e) {
+    setMsg("失敗: " + e.message, "err");
+  }
+};
+</script>
+</body>
+</html>

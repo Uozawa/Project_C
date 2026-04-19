@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>きづき</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles.css">
+<meta name="theme-color" content="#4F6DAD">
+</head>
+<body>
+<header class="bar">
+  <h1>きづき</h1>
+  <div class="status" id="status" aria-live="polite">読み込み中…</div>
+  <a class="settings-link" href="./settings.html">⚙</a>
+</header>
+
+<main>
+  <form id="entry-form" autocomplete="off">
+    <table class="grid">
+      <thead>
+        <tr>
+          <th>timestamp</th>
+          <th>situation<br><small>何をしていた</small></th>
+          <th>emotion<br><small>感情</small></th>
+          <th>body_sensation<br><small>身体感覚</small></th>
+          <th>awareness<br><small>気づき</small></th>
+          <th>tags</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="input-row">
+          <td class="ts" id="now-ts"></td>
+          <td><input name="situation" autofocus></td>
+          <td><input name="emotion"></td>
+          <td><input name="body_sensation"></td>
+          <td><input name="awareness"></td>
+          <td><input name="tags" placeholder="work,morning"></td>
+          <td><button type="submit" id="save-btn">保存</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </form>
+
+  <section class="history">
+    <h2>履歴 <small id="count"></small></h2>
+    <table class="grid history-grid">
+      <thead>
+        <tr>
+          <th>timestamp</th>
+          <th>situation</th>
+          <th>emotion</th>
+          <th>body_sensation</th>
+          <th>awareness</th>
+          <th>tags</th>
+        </tr>
+      </thead>
+      <tbody id="history-body">
+        <tr><td colspan="6" class="empty">まだ記録がありません</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
